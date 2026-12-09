@@ -49,8 +49,9 @@ const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;   // ventana de 10 minutos
 const RATE_LIMIT_MAX = 5;                      // máx. 5 cotizaciones por IP por ventana
 const DEFAULT_NOTIFICATION_EMAIL = "calvin316@boxesmedia360.com";
 
-// Archivos del servidor que nunca deben servirse como estáticos (solo en la raíz)
+// Archivos del servidor que nunca deben servirse como estáticos
 const BLOCKED_FILES = new Set(["server.js", "package.json", "package-lock.json"]);
+
 // Manifiestos de npm: bloqueados en cualquier carpeta
 const BLOCKED_FILES_ANYWHERE = new Set(["package.json", "package-lock.json"]);
 // Código fuente y source maps: nunca se sirven (el sitio solo publica archivos compilados)
