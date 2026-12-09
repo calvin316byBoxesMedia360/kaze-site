@@ -22,6 +22,7 @@ Si vas a continuar el desarrollo desde otro terminal físico usando la misma cue
    Crea un archivo `.env` en la raíz (dentro de `kaze-site-local/` si aplica o cárgalo en tu terminal):
    ```text
    RESEND_API_KEY=tu_api_key_de_resend
+   OPENAI_API_KEY=tu_api_key_de_openai   # botón "Generar con IA" de WrapStudio (opcional)
    NOTIFICATION_EMAIL=calvin316@boxesmedia360.com
    ```
 4. **Levantar Servidores:**
@@ -58,6 +59,7 @@ Si vas a continuar el desarrollo desde otro terminal físico usando la misma cue
 
 ## Siguientes Pasos Sugeridos
 1. **Verificación de Resend en Producción:** Asegurarse de que la variable de entorno `RESEND_API_KEY` esté configurada correctamente en el panel de Railway para que los correos reales se envíen desde producción.
-2. **Roadmap v2.0 (Next.js):** El código inicial de Next.js está en la carpeta `kaze-web/` para futuras migraciones de la landing page estática hacia una aplicación React server-side.
-3. **Marketing y Contenido:** Agregar testimonios reales de clientes locales y fotos de trabajos de letreros instalados en Watsonville.
-4. **Video de Presentación:** Generar una animación interactiva utilizando la acción **`genera presentacion remotion`** para mostrar la herramienta a nuevos usuarios.
+2. **IA de WrapStudio (OpenAI):** El botón de IA del editor de autos llama a `POST /api/generate-image` en `server.js`; la clave **solo** vive en el servidor. Variables en Railway: `OPENAI_API_KEY` (obligatoria para activarlo), `OPENAI_IMAGE_MODEL` (por defecto `gpt-image-1`), `OPENAI_IMAGE_QUALITY` (por defecto `medium`), `AI_IMAGES_PER_IP_HOUR` (6) y `AI_IMAGES_PER_DAY` (60, tope global para cuidar la factura). Sin clave, el botón responde "no disponible".
+3. **Roadmap v2.0 (Next.js):** El código inicial de Next.js está en la carpeta `kaze-web/` para futuras migraciones de la landing page estática hacia una aplicación React server-side.
+4. **Marketing y Contenido:** Agregar testimonios reales de clientes locales y fotos de trabajos de letreros instalados en Watsonville.
+5. **Video de Presentación:** Generar una animación interactiva utilizando la acción **`genera presentacion remotion`** para mostrar la herramienta a nuevos usuarios.

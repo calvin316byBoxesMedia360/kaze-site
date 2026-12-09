@@ -972,13 +972,13 @@ export function MockupViewer({ state, onUpdate, onUpdateLayer, onExportReady, is
       {/* Floating UI Overlays */}
       {!isMini && (
         <div className="canvas-zoom-controls">
-          <button onClick={handleZoomIn} title="Zoom In">+</button>
-          <button onClick={handleZoomOut} title="Zoom Out">-</button>
-          <button onClick={handleReset} className="btn-wide" title="Reset View">Reset</button>
+          <button onClick={handleZoomIn} title="Acercar">+</button>
+          <button onClick={handleZoomOut} title="Alejar">-</button>
+          <button onClick={handleReset} className="btn-wide" title="Restablecer vista">Centrar</button>
           <button 
             onClick={handleToggleAutoRotate} 
             className={`btn-wide ${state.autoRotate ? 'btn-control-active' : ''}`}
-            title="Toggle Auto Rotate"
+            title="Giro automático"
           >
             {state.autoRotate ? '⏸ Auto' : '▶ Auto'}
           </button>
