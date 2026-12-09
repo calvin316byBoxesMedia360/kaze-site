@@ -43,34 +43,158 @@ const types = {
   ".gltf": "model/gltf+json"
 };
 
+// --- Seguridad: límites y utilidades ---------------------------------------
+const MAX_BODY_BYTES = 15 * 1024 * 1024;       // 15 MB (incluye la imagen base64 del mockup)
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;   // ventana de 10 minutos
+const RATE_LIMIT_MAX = 5;                      // máx. 5 cotizaciones por IP por ventana
+const DEFAULT_NOTIFICATION_EMAIL = "calvin316@boxesmedia360.com";
+
+// Archivos del servidor que nunca deben servirse como estáticos
+const BLOCKED_FILES = new Set(["server.js", "package.json", "package-lock.json"]);
+
+const quoteHits = new Map(); // ip -> [timestamps]
+
+// Detrás del proxy de Railway la IP real llega en X-Real-IP / X-Forwarded-For.
+// Se usa la última entrada de X-Forwarded-For (la que agrega el proxy), no la primera,
+// porque la primera la puede inventar el cliente.
+function getClientIp(req) {
+  const realIp = req.headers["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim()) return realIp.trim();
+  const fwd = req.headers["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.trim()) {
+    const parts = fwd.split(",").map(p => p.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
+  }
+  return req.socket.remoteAddress || "unknown";
+}
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const recent = (quoteHits.get(ip) || []).filter(t => now - t < RATE_LIMIT_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT_MAX) {
+    quoteHits.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  quoteHits.set(ip, recent);
+  return false;
+}
+
+// Limpieza periódica para que el mapa no crezca sin control
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, times] of quoteHits) {
+    const recent = times.filter(t => now - t < RATE_LIMIT_WINDOW_MS);
+    if (recent.length === 0) quoteHits.delete(ip); else quoteHits.set(ip, recent);
+  }
+}, RATE_LIMIT_WINDOW_MS).unref();
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Devuelve una copia del formulario con todos los textos escapados y recortados
+function sanitizeForm(data) {
+  const clean = {};
+  for (const [key, value] of Object.entries(data || {})) {
+    if (key === "mockupImage") continue;
+    if (Array.isArray(value)) {
+      clean[key] = value.slice(0, 20).map(v => escapeHtml(String(v).slice(0, 200)));
+    } else if (value !== null && value !== undefined && typeof value !== "object") {
+      clean[key] = escapeHtml(String(value).slice(0, 5000));
+    }
+  }
+  return clean;
+}
+
+function sendJson(res, status, payload, extraHeaders = {}) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...extraHeaders });
+  res.end(JSON.stringify(payload));
+}
+
 http.createServer((req, res) => {
-  const urlPath = decodeURIComponent(req.url.split("?")[0]);
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(req.url.split("?")[0]);
+  } catch (e) {
+    // URL mal codificada (p. ej. "/%E0%A4%A"): antes tumbaba el servidor
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Bad request");
+    return;
+  }
 
   // Handle Quote submissions
-  if (req.method === "POST" && urlPath === "/api/quote") {
-    let body = "";
+  if (urlPath === "/api/quote") {
+    if (req.method !== "POST") {
+      sendJson(res, 405, { success: false, error: "Método no permitido" }, { "Allow": "POST" });
+      return;
+    }
+
+    const ip = getClientIp(req);
+    if (isRateLimited(ip)) {
+      sendJson(res, 429, { success: false, error: "Demasiadas solicitudes. Intenta de nuevo en unos minutos." });
+      return;
+    }
+
+    const declaredLength = Number(req.headers["content-length"] || 0);
+    if (declaredLength > MAX_BODY_BYTES) {
+      sendJson(res, 413, { success: false, error: "La solicitud es demasiado grande." });
+      req.resume();
+      return;
+    }
+
+    const chunks = [];
+    let received = 0;
+    let aborted = false;
     req.on("data", chunk => {
-      body += chunk.toString();
+      if (aborted) return;
+      received += chunk.length;
+      if (received > MAX_BODY_BYTES) {
+        aborted = true;
+        sendJson(res, 413, { success: false, error: "La solicitud es demasiado grande." });
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
     });
     req.on("end", async () => {
-      try {
-        const formData = JSON.parse(body);
-        console.log("Received Quote Request:", formData);
+      if (aborted) return;
 
-        const toEmail = process.env.NOTIFICATION_EMAIL || "boxesmedia360@gmail.com";
+      let formData;
+      try {
+        formData = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        if (!formData || typeof formData !== "object" || Array.isArray(formData)) throw new Error("not an object");
+      } catch (e) {
+        sendJson(res, 400, { success: false, error: "Datos inválidos." });
+        return;
+      }
+
+      try {
+        const safe = sanitizeForm(formData);
+        console.log("Received Quote Request:", {
+          ...safe,
+          mockupImage: formData.mockupImage ? "[Base64 PNG Image]" : undefined
+        });
+
+        const toEmail = process.env.NOTIFICATION_EMAIL || DEFAULT_NOTIFICATION_EMAIL;
         const apiKey = process.env.RESEND_API_KEY;
 
         let responseDetail = "Simulated quote reception in development mode.";
 
         if (apiKey) {
-          const servicesHtml = Array.isArray(formData.servicio) 
-            ? formData.servicio.map(s => `<span style="background: rgba(204, 255, 0, 0.1); border: 1px solid rgba(204, 255, 0, 0.3); color: #ccff00; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-right: 4px; display: inline-block; text-transform: uppercase;">${s}</span>`).join("")
-            : `<span style="background: rgba(204, 255, 0, 0.1); border: 1px solid rgba(204, 255, 0, 0.3); color: #ccff00; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; display: inline-block; text-transform: uppercase;">${formData.servicio || 'Otro'}</span>`;
+          const servicesHtml = Array.isArray(safe.servicio) 
+            ? safe.servicio.map(s => `<span style="background: rgba(204, 255, 0, 0.1); border: 1px solid rgba(204, 255, 0, 0.3); color: #ccff00; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-right: 4px; display: inline-block; text-transform: uppercase;">${s}</span>`).join("")
+            : `<span style="background: rgba(204, 255, 0, 0.1); border: 1px solid rgba(204, 255, 0, 0.3); color: #ccff00; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; display: inline-block; text-transform: uppercase;">${safe.servicio || 'Otro'}</span>`;
 
           let imgTag = "";
           const attachments = [];
           
-          if (formData.mockupImage) {
+          if (typeof formData.mockupImage === "string" && formData.mockupImage.startsWith("data:image/")) {
             imgTag = `
               <div style="background-color: #18181b; border-radius: 12px; padding: 20px; border: 1px solid #27272a; margin-bottom: 16px;">
                 <h3 style="color: #ffffff; font-size: 14px; margin-top: 0; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #27272a; padding-bottom: 8px;">Diseño Adjunto</h3>
@@ -101,19 +225,19 @@ http.createServer((req, res) => {
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                   <tr>
                     <td style="padding: 6px 0; color: #a1a1aa; width: 140px; font-weight: 500;">Nombre:</td>
-                    <td style="padding: 6px 0; color: #ffffff; font-weight: 600;">${formData.name || 'No proporcionado'}</td>
+                    <td style="padding: 6px 0; color: #ffffff; font-weight: 600;">${safe.name || 'No proporcionado'}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; color: #a1a1aa;">Email:</td>
-                    <td style="padding: 6px 0; color: #ccff00; font-weight: 600;"><a href="mailto:${formData.email}" style="color: #ccff00; text-decoration: none;">${formData.email || 'No proporcionado'}</a></td>
+                    <td style="padding: 6px 0; color: #ccff00; font-weight: 600;"><a href="mailto:${safe.email}" style="color: #ccff00; text-decoration: none;">${safe.email || 'No proporcionado'}</a></td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; color: #a1a1aa;">Teléfono / WhatsApp:</td>
-                    <td style="padding: 6px 0; color: #ffffff; font-weight: 600;">${formData.phone || 'No proporcionado'}</td>
+                    <td style="padding: 6px 0; color: #ffffff; font-weight: 600;">${safe.phone || 'No proporcionado'}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; color: #a1a1aa;">Preferencia de Contacto:</td>
-                    <td style="padding: 6px 0;"><span style="background-color: #27272a; color: #ffffff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">${formData.contactPref || 'No especificada'}</span></td>
+                    <td style="padding: 6px 0;"><span style="background-color: #27272a; color: #ffffff; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">${safe.contactPref || 'No especificada'}</span></td>
                   </tr>
                 </table>
               </div>
@@ -127,17 +251,17 @@ http.createServer((req, res) => {
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; color: #a1a1aa;">Piezas solicitadas:</td>
-                    <td style="padding: 6px 0; color: #ffffff; font-weight: 600;">${formData.pieces || 'No especificada'}</td>
+                    <td style="padding: 6px 0; color: #ffffff; font-weight: 600;">${safe.pieces || 'No especificada'}</td>
                   </tr>
                   <tr>
                     <td style="padding: 6px 0; color: #a1a1aa;">Estado del Logo:</td>
-                    <td style="padding: 6px 0; color: #ffffff; font-weight: 600;">${formData.logoStatus || 'No especificado'}</td>
+                    <td style="padding: 6px 0; color: #ffffff; font-weight: 600;">${safe.logoStatus || 'No especificado'}</td>
                   </tr>
                 </table>
                 
                 <p style="color: #a1a1aa; font-size: 13px; font-weight: 500; margin-bottom: 8px; margin-top: 0;">Descripción de la Idea:</p>
                 <div style="background: #09090b; padding: 12px 15px; border-left: 3px solid #ccff00; border-radius: 0 8px 8px 0; font-size: 13px; color: #e4e4e7; line-height: 1.5; border: 1px solid #27272a;">
-                  ${(formData.idea || '').replace(/\n/g, '<br>') || 'Sin descripción'}
+                  ${(safe.idea || '').replace(/\n/g, '<br>') || 'Sin descripción'}
                 </div>
               </div>
 
@@ -158,7 +282,7 @@ http.createServer((req, res) => {
             body: JSON.stringify({
               from: "KAZE Web <onboarding@resend.dev>",
               to: [toEmail],
-              subject: `Nueva Cotización: ${formData.name || 'Sin nombre'}`,
+              subject: `Nueva Cotización: ${String(formData.name || 'Sin nombre').replace(/[\r\n]+/g, ' ').slice(0, 100)}`,
               html: htmlContent,
               attachments: attachments.length > 0 ? attachments : undefined
             })
@@ -173,19 +297,27 @@ http.createServer((req, res) => {
           }
         } else {
           console.log(`[DEV MODE] Email to ${toEmail} simulated with payload:`, {
-            ...formData,
+            ...safe,
             mockupImage: formData.mockupImage ? "[Base64 PNG Image]" : undefined
           });
         }
 
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ success: true, message: responseDetail }));
+        sendJson(res, 200, { success: true, message: responseDetail });
       } catch (err) {
+        // El detalle queda en los logs del servidor; al cliente solo un mensaje genérico
         console.error("Error handling quote:", err);
-        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ success: false, error: err.message || "Error interno del servidor" }));
+        sendJson(res, 500, { success: false, error: "Error interno del servidor" });
       }
     });
+    return;
+  }
+
+  // Bloquear archivos/carpetas ocultos (.env, .git, .railwayignore...) y archivos del servidor
+  const segments = urlPath.split(/[/\\]+/).filter(Boolean);
+  const isRootLevelServerFile = segments.length === 1 && BLOCKED_FILES.has(segments[0].toLowerCase());
+  if (segments.some(seg => seg.startsWith(".")) || isRootLevelServerFile || urlPath.includes("\0")) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Not found");
     return;
   }
 

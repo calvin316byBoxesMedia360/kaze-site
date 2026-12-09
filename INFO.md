@@ -7,11 +7,11 @@ KAZE Custom Apparel & Signs / Kaze Designs
 KAZE is a local workshop in Watsonville, CA, specializing in lighted signs, custom uniforms, embroidery, screen printing, and business branding. They have over 10 years of experience serving local businesses, prioritizing human interaction, direct relationships ("customers are partners"), and premium finishes.
 
 ## Technology Stack
-- **Version 1 / MVP (Current Production)**: Vanilla HTML5, CSS3, JavaScript. Integrates a custom Express.js static backend server.
-- **Kaze Studio**: React 18, Vite 5, Tailwind CSS, TypeScript. Interactivity features canvas scaling, image importing, transformation, step-by-step layout flow, and image downloading. Built and compiled into the `/studio/` folder of the main site.
+- **Version 1 / MVP (Current Production)**: Vanilla HTML5, CSS3, JavaScript. Served by a native Node.js `http` server (no Express, no dependencies).
+- **Kaze Studio**: React 19, Vite 6, TypeScript. Interactivity features canvas scaling, image importing, transformation, step-by-step layout flow, and image downloading. Built and compiled into the `/studio/` folder of the main site.
 - **Version 2 (Future Roadmap)**: Next.js 14/15, Tailwind CSS, Framer Motion (currently preserved in `kaze-web/`).
 - **Deployment**: Railway. Live production URL: [https://kazedesignswtv1-production.up.railway.app](https://kazedesignswtv1-production.up.railway.app)
-- **Email System**: Custom Express backend endpoints using Resend API to deliver automated quotes.
+- **Email System**: `POST /api/quote` on the native Node server, calling the Resend API with `fetch` to deliver automated quotes.
 
 ## Core Directives & Aesthetics
 1. **Premium Aesthetic**: Implement Glassmorphism, modern typography (Sora/Inter/Outfit), dark mode defaults, vibrant gold and crimson accents, and micro-animations.
@@ -22,4 +22,4 @@ KAZE is a local workshop in Watsonville, CA, specializing in lighted signs, cust
 - Address: 347 Main St, Watsonville CA 95076
 - Phone: 831-319-1837
 - Instagram: @kaze_designs
-- Target Quote Inbox: `kazecustomdesign@yahoo.com`
+- Target Quote Inbox: `calvin316@boxesmedia360.com` (Resend Sandbox account owner; `kazecustomdesign@yahoo.com` requires a verified domain)

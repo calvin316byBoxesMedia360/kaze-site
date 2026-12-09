@@ -20,7 +20,7 @@ cd kaze-site
 
 ### 2. Estructura del Proyecto
 * `kaze-site-local/`: Directorio raíz del backend y del MVP estático servido en producción.
-  * `kaze-site-local/server.js`: Servidor Node.js (express) que maneja las cotizaciones a través de Resend y sirve las SPAs de Kaze Studio y WrapStudio.
+  * `kaze-site-local/server.js`: Servidor Node.js nativo (módulo `http`, sin Express ni dependencias) que sirve los archivos estáticos y las SPAs de Kaze Studio y WrapStudio, y maneja las cotizaciones llamando a la API de Resend con `fetch`.
   * `kaze-site-local/studio/`: Archivos compilados en producción de Kaze Studio (el personalizador interactivo 2D, actualmente retirado del menú principal).
   * `kaze-site-local/wrapstudio/`: Archivos compilados en producción de WrapStudio (el estudio 3D y simulador de rotulado).
   * `kaze-site-local/assets/mockups/`: Prendas e imágenes base optimizadas por IA.
@@ -88,7 +88,14 @@ Cualquier cambio empujado con `git push origin main` iniciará automáticamente 
 ### Variables de Entorno Requeridas en Railway:
 * `PORT`: Puerto asignado automáticamente por Railway (ej. `8080`).
 * `NOTIFICATION_EMAIL`: Correo de destino para cotizaciones (por defecto `calvin316@boxesmedia360.com` en Sandbox).
-* `RESEND_API_KEY`: API Key oficial de Resend para el envío real de correos.
+* `RESEND_API_KEY`: API Key oficial de Resend para el envío real de correos. Sin ella, el envío se simula (modo desarrollo).
+
+> Mientras el remitente sea `onboarding@resend.dev` (Sandbox), Resend solo entrega al correo titular de la cuenta. Para enviar a otro destinatario (por ejemplo `kazecustomdesign@yahoo.com`) primero hay que verificar un dominio propio en Resend y cambiar el remitente en `server.js`.
+
+### Protecciones del servidor
+* `POST /api/quote`: máximo 15 MB por solicitud (incluye la imagen del diseño), 5 cotizaciones por IP cada 10 minutos, datos del formulario escapados antes de insertarse en el correo, y respuestas `400` / `405` / `413` / `429` en lugar de errores internos.
+* No se sirven archivos ni carpetas ocultos (`.env`, `.git`, etc.) ni `server.js` / `package.json`.
+* Una URL mal codificada responde `400` en lugar de tumbar el proceso.
 
 ---
 
