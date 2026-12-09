@@ -48,6 +48,14 @@ Si vas a continuar el desarrollo desde otro terminal físico usando la misma cue
 
 ---
 
+## Cómo Agregar Fotos al Portafolio
+1. Copia las fotos originales a `portafolio-originales/` (en la raíz de `kaze-site`).
+2. En PowerShell, dentro de `kaze-site`: `python tools/optimizar_portafolio.py` (requiere `python -m pip install pillow`).
+3. Pega las líneas que imprime en `kaze-site-local/assets/portfolio/portfolio.js` y ajusta categoría y textos ES/EN.
+4. Revisa en local y sube los cambios en una rama + PR (un merge a `main` publica en Railway).
+
+---
+
 ## Siguientes Pasos Sugeridos
 1. **Verificación de Resend en Producción:** Asegurarse de que la variable de entorno `RESEND_API_KEY` esté configurada correctamente en el panel de Railway para que los correos reales se envíen desde producción.
 2. **Roadmap v2.0 (Next.js):** El código inicial de Next.js está en la carpeta `kaze-web/` para futuras migraciones de la landing page estática hacia una aplicación React server-side.

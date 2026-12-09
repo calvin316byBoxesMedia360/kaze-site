@@ -34,6 +34,11 @@ const types = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
   ".ogv": "video/ogg",
@@ -48,6 +53,13 @@ const MAX_BODY_BYTES = 15 * 1024 * 1024;       // 15 MB (incluye la imagen base6
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;   // ventana de 10 minutos
 const RATE_LIMIT_MAX = 5;                      // máx. 5 cotizaciones por IP por ventana
 const DEFAULT_NOTIFICATION_EMAIL = "calvin316@boxesmedia360.com";
+
+// Caché del navegador: fotos, videos y modelos 3D se guardan 7 días;
+// HTML, JS y CSS se revalidan siempre para que los cambios se vean al publicar.
+const LONG_CACHE_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg", ".ico", ".mp4", ".webm", ".ogv", ".mp3", ".wav", ".glb", ".gltf", ".woff2"]);
+function cacheControlFor(ext) {
+  return LONG_CACHE_EXTS.has(ext) ? "public, max-age=604800" : "no-cache";
+}
 
 // Archivos del servidor que nunca deben servirse como estáticos
 const BLOCKED_FILES = new Set(["server.js", "package.json", "package-lock.json"]);
@@ -379,7 +391,8 @@ http.createServer((req, res) => {
         "Content-Range": `bytes ${start}-${end}/${fileSize}`,
         "Accept-Ranges": "bytes",
         "Content-Length": chunksize,
-        "Content-Type": contentType
+        "Content-Type": contentType,
+        "Cache-Control": cacheControlFor(ext)
       };
 
       res.writeHead(206, head);
@@ -388,7 +401,8 @@ http.createServer((req, res) => {
       const head = {
         "Content-Length": fileSize,
         "Content-Type": contentType,
-        "Accept-Ranges": "bytes"
+        "Accept-Ranges": "bytes",
+        "Cache-Control": cacheControlFor(ext)
       };
       res.writeHead(200, head);
       fs.createReadStream(finalPath).pipe(res);

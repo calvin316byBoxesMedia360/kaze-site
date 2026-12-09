@@ -415,6 +415,58 @@
     .project-main > *, .project-stack > div > * { position: relative; }
     .project-stack { display: grid; gap: 18px; }
 
+    /* ── Portafolio ───────────────────────────────────────── */
+    .pf-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .pf-chip {
+      border: 1px solid var(--line); background: var(--card-bg); color: var(--ink);
+      padding: 9px 16px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer; transition: all var(--transition);
+    }
+    .pf-chip:hover { border-color: var(--gold); }
+    .pf-chip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #111; }
+    .pf-chip:focus-visible, .pf-item:focus-visible, .pf-more:focus-visible, .pf-lb button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .pf-item {
+      position: relative; display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in;
+      aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: var(--dark); color: #fff; text-align: left;
+    }
+    .pf-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+    .pf-item:hover img { transform: scale(1.05); }
+    .pf-item::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.8)); pointer-events: none; }
+    .pf-cap { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 1; }
+    .pf-cap small { display: block; color: var(--gold); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
+    .pf-cap span { display: block; font-weight: 800; font-size: 15px; line-height: 1.3; margin-top: 2px; }
+    .pf-empty { color: var(--muted); padding: 30px 0; }
+    .pf-actions { text-align: center; margin-top: 30px; }
+    .pf-more { cursor: pointer; background: transparent; font: inherit; }
+    .pf-lb { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; }
+    .pf-lb::backdrop { background: rgba(5, 8, 12, .92); }
+    .pf-lb-inner { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 70px 24px; }
+    .pf-lb img { max-width: 100%; max-height: calc(100vh - 150px); object-fit: contain; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+    .pf-lb-cap { color: #fff; text-align: center; margin-top: 16px; font-weight: 700; }
+    .pf-lb-cap small { display: block; color: var(--gold); font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+    .pf-lb button {
+      position: absolute; border: 0; cursor: pointer; color: #fff; background: rgba(255,255,255,.12);
+      width: 48px; height: 48px; border-radius: 50%; font-size: 26px; line-height: 1; display: grid; place-items: center;
+    }
+    .pf-lb button:hover { background: rgba(255,255,255,.25); }
+    .pf-lb-close { top: 14px; right: 14px; }
+    .pf-lb-prev { left: 14px; top: 50%; transform: translateY(-50%); }
+    .pf-lb-next { right: 14px; top: 50%; transform: translateY(-50%); }
+    .pf-lb-count { position: absolute; top: 26px; left: 24px; color: rgba(255,255,255,.7); font-size: 13px; font-weight: 800; }
+    @media (max-width: 920px) { .pf-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) {
+      .pf-grid { gap: 10px; }
+      .pf-cap { left: 10px; right: 10px; bottom: 8px; }
+      .pf-cap span { font-size: 13px; }
+      .pf-cap small { font-size: 10px; }
+      .pf-chip { padding: 8px 12px; font-size: 13px; }
+      .pf-lb-inner { padding: 64px 8px 16px; }
+      .pf-lb-prev, .pf-lb-next { top: auto; bottom: 14px; transform: none; }
+      .pf-lb img { max-height: calc(100vh - 190px); }
+      .pf-lb-cap { margin-bottom: 60px; }
+    }
+
     /* ── Stats ────────────────────────────────────────────── */
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 42px; }
     .stat {
@@ -695,6 +747,7 @@
         <a href="#about" data-i18n="nav-about">Quiénes somos</a>
         <a href="#letreros" data-i18n="nav-signs">Letreros</a>
         <a href="#apparel" data-i18n="nav-apparel">Apparel</a>
+        <a href="#portafolio" data-i18n="nav-portfolio">Portafolio</a>
         <a class="btn btn-highlight-outline" href="/wrapstudio/" data-i18n="nav-wrapstudio">Estudio 3D</a>
         <a class="btn btn-highlight" href="#cotizar" data-i18n="nav-quote">Cotizar</a>
       </div>
@@ -706,7 +759,6 @@
     <video class="hero-video" autoplay loop muted playsinline>
       <source src="assets/images/Kaze_commercial_products.mp4" type="video/mp4">
     </video>
-    <div style="position:absolute; top:80px; left:20px; background:var(--red); color:white; padding:4px 8px; font-size:14px; font-weight:bold; z-index:100; border-radius:4px;">[VID-01 - Fondo Hero]</div>
     <div class="container hero-copy">
       <p class="eyebrow" data-i18n="hero-eyebrow">Watsonville, CA · Desde 2014</p>
       <h1 data-i18n="hero-title">Tu marca,<br>hecha realidad.</h1>
@@ -714,7 +766,7 @@
       <div class="hero-actions">
         <a class="btn btn-highlight" href="#cotizar" data-i18n="hero-cta-primary">Cotiza tu proyecto</a>
         <a class="btn btn-highlight-outline" href="/wrapstudio/" data-i18n="hero-cta-wrapstudio">Estudio 3D (Ropa & Autos)</a>
-        <a class="btn outline" href="#trabajos" data-i18n="hero-cta-secondary">Ver nuestros trabajos</a>
+        <a class="btn outline" href="#portafolio" data-i18n="hero-cta-secondary">Ver nuestros trabajos</a>
       </div>
       <div class="trust-row">
         <span class="badge green" data-i18n="badge-mockup">Mockup gratis</span>
@@ -740,23 +792,19 @@
         <div class="service-grid">
           <article class="card" onclick="openModal('signs')">
             <img class="card-img" src="assets/images/kaze neon sign.png" alt="Letrero luminoso neón">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-02]</div>
             <div class="card-body"><h3 data-i18n="service-1-title">Letreros Luminosos</h3><p data-i18n="service-1-desc">Rótulos LED, neón, acrílico retroiluminado y letras 3D que hacen que tu negocio se vea desde lejos.</p><span class="card-link" data-i18n="service-link">Ver detalles →</span></div>
           </article>
           <article class="card" onclick="openModal('apparel')">
             <img class="card-img" src="assets/images/Hero picture prendas.png" alt="Ropa personalizada">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-03]</div>
             <div class="card-body"><h3 data-i18n="service-2-title">Ropa Personalizada</h3><p data-i18n="service-2-desc">Camisetas, hoodies, gorras y uniformes completos para tu empresa, equipo o marca independiente.</p><span class="card-link" data-i18n="service-link">Ver detalles →</span></div>
           </article>
           <article class="card" onclick="openModal('embroidery')">
             <img class="card-img" src="assets/images/embrodeiry hat.png" alt="Bordado profesional">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-04]</div>
             <div class="card-body"><h3 data-i18n="service-3-title">Bordado & Silkscreen</h3><p data-i18n="service-3-desc">Acabados premium con bordadora industrial multicabezal y serigrafía profesional. Cada puntada, perfecta.</p><span class="card-link" data-i18n="service-process-link">Ver detalles →</span></div>
           </article>
           <article class="card" onclick="openModal('stickers')">
             <img class="card-img" src="assets/images/Keychains.png" alt="Stickers y vinil">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-05]</div>
-            <div class="card-body"><h3 data-i18n="service-4-title">Stickers, Vinil & Más</h3><p data-i18n="service-4-desc">Stickers de corte, vinil adhesivo, llaveros, mochilas and merchandising que tus clientes no olvidan.</p><span class="card-link" data-i18n="service-catalog-link">Ver detalles →</span></div>
+            <div class="card-body"><h3 data-i18n="service-4-title">Stickers, Vinil & Más</h3><p data-i18n="service-4-desc">Stickers de corte, vinil adhesivo, llaveros, mochilas y merchandising que tus clientes no olvidan.</p><span class="card-link" data-i18n="service-catalog-link">Ver detalles →</span></div>
           </article>
         </div>
       </div>
@@ -805,22 +853,49 @@
         </div>
         <div class="projects">
           <div class="project-main" style="background-image:url('assets/images/sign1.png')">
-            <div style="position:absolute; top:10px; right:10px; background:var(--red); color:white; padding:2px 6px; font-size:12px; font-weight:bold; z-index:10; border-radius:4px;">[IMG-06]</div>
             <div><p class="eyebrow" style="color:var(--green)" data-i18n="project-1-cat">Señalética</p><h3 data-i18n="project-1-title">Señaletica, rotulos y cajas luminosas</h3></div>
           </div>
           <div class="project-stack">
             <div style="background-image:url('assets/images/kit camisa & gorra.png')">
-              <div style="position:absolute; top:10px; right:10px; background:var(--red); color:white; padding:2px 6px; font-size:12px; font-weight:bold; z-index:10; border-radius:4px;">[IMG-07]</div>
               <div><p class="eyebrow" style="color:var(--green)" data-i18n="project-2-cat">Apparel</p><h3 data-i18n="project-2-title">Uniformes y merch por volumen</h3></div>
             </div>
             <div style="background-image:url('assets/images/beanies.png')">
-              <div style="position:absolute; top:10px; right:10px; background:var(--red); color:white; padding:2px 6px; font-size:12px; font-weight:bold; z-index:10; border-radius:4px;">[IMG-08]</div>
               <div><p class="eyebrow" style="color:var(--green)" data-i18n="project-3-cat">Bordado</p><h3 data-i18n="project-3-title">Logos con textura y durabilidad</h3></div>
             </div>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- ── Portafolio ────────────────────────────────────── -->
+    <!-- Las fotos se editan en assets/portfolio/portfolio.js (instrucciones dentro). -->
+    <section class="section paper" id="portafolio">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" data-i18n="portfolio-eyebrow">Portafolio</p>
+            <h2 data-i18n="portfolio-title">Trabajos hechos en nuestro taller</h2>
+          </div>
+          <p class="lead" data-i18n="portfolio-lead">Letreros, bordado, ropa y más para negocios de Watsonville y alrededores. Toca una foto para verla en grande.</p>
+        </div>
+        <div class="pf-filters" id="pfFilters" aria-label="Filtrar trabajos"></div>
+        <div class="pf-grid" id="pfGrid"></div>
+        <div class="pf-actions">
+          <button class="btn outline-dark pf-more" id="pfMore" type="button" hidden></button>
+        </div>
+      </div>
+    </section>
+
+    <dialog class="pf-lb" id="pfLightbox" aria-label="Foto del portafolio">
+      <div class="pf-lb-inner">
+        <span class="pf-lb-count" id="pfLbCount"></span>
+        <button class="pf-lb-close" id="pfLbClose" type="button" aria-label="Cerrar">&times;</button>
+        <button class="pf-lb-prev" id="pfLbPrev" type="button" aria-label="Anterior">&#8249;</button>
+        <img id="pfLbImg" alt="">
+        <p class="pf-lb-cap" id="pfLbCap"></p>
+        <button class="pf-lb-next" id="pfLbNext" type="button" aria-label="Siguiente">&#8250;</button>
+      </div>
+    </dialog>
 
     <!-- ── About / Stats ─────────────────────────────────── -->
     <section class="section dark" id="about">
@@ -851,7 +926,6 @@
           <video autoplay loop muted playsinline style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:10px;">
             <source src="assets/images/corte lasser area2.mp4" type="video/mp4">
           </video>
-          <div style="position:absolute; top:10px; right:10px; background:var(--red); color:white; padding:2px 6px; font-size:12px; font-weight:bold; z-index:10; border-radius:4px;">[IMG-09 (Video)]</div>
         </div>
         <div>
           <p class="eyebrow" data-i18n="history-eyebrow">Nuestra historia</p>
@@ -879,22 +953,18 @@
         <div class="catalog">
           <article class="card">
             <img class="card-img" src="assets/images/kaze designs neon sign.png" alt="LED Neón">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-10]</div>
             <div class="card-body"><span class="badge green" style="margin-bottom:12px" data-i18n="badge-demand">Alta demanda</span><h3 data-i18n="sign-1-title">LED Neon Signs</h3><p data-i18n="sign-1-desc">El efecto neón con tecnología LED moderna. Bajo consumo, larga vida e impacto visual máximo.</p></div>
           </article>
           <article class="card">
             <img class="card-img" src="assets/images/placa acrilica.png" alt="Acrílico retroiluminado">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-11]</div>
-            <div class="card-body"><span class="badge" style="color:#111;background:#ffdf9f;border:0;margin-bottom:12px" data-i18n="badge-premium">Premium</span><h3 data-i18n="sign-2-title">Acrílico Retroiluminado</h3><p data-i18n="sign-2-desc">Letras or logos con iluminación trasera LED para recepciones, fachadas y puntos de venta.</p></div>
+            <div class="card-body"><span class="badge" style="color:#111;background:#ffdf9f;border:0;margin-bottom:12px" data-i18n="badge-premium">Premium</span><h3 data-i18n="sign-2-title">Acrílico Retroiluminado</h3><p data-i18n="sign-2-desc">Letras o logos con iluminación trasera LED para recepciones, fachadas y puntos de venta.</p></div>
           </article>
           <article class="card">
             <img class="card-img" src="assets/images/sign3.png" alt="Letras 3D">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-12]</div>
             <div class="card-body"><h3 data-i18n="sign-3-title">Letras 3D con Iluminación</h3><p data-i18n="sign-3-desc">Presencia total en fachadas de tiendas y negocios con mucho tráfico peatonal.</p></div>
           </article>
           <article class="card">
             <img class="card-img" src="assets/images/sign4.png" alt="Lightbox">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-13]</div>
             <div class="card-body"><h3 data-i18n="sign-4-title">Lightbox / Cajas de Luz</h3><p data-i18n="sign-4-desc">Ideal para menús, directorios y señalización interior de restaurantes y centros comerciales.</p></div>
           </article>
         </div>
@@ -917,10 +987,10 @@
         <div class="section-head">
           <div>
             <p class="eyebrow" data-i18n="apparel-eyebrow">Ropa personalizada</p>
-            <h2 data-i18n="apparel-title">Uniformes, merch and apparel que representan tu marca.</h2>
+            <h2 data-i18n="apparel-title">Uniformes, merch y apparel que representan tu marca.</h2>
           </div>
           <div style="display: flex; flex-direction: column; gap: 16px; align-items: flex-end;">
-            <p class="lead" data-i18n="apparel-lead">Bordado industrial, serigrafía, heat transfer and DTF: la técnica correcta para cada proyecto y cada presupuesto.</p>
+            <p class="lead" data-i18n="apparel-lead">Bordado industrial, serigrafía, heat transfer y DTF: la técnica correcta para cada proyecto y cada presupuesto.</p>
             <div style="display: flex; gap: 12px; flex-wrap: wrap;">
               <a class="btn btn-highlight" href="/wrapstudio/" data-i18n="apparel-wrapstudio-cta" style="font-size: 14px; min-height: 40px; padding: 8px 18px;">Estudio 3D (Prendas & Vehículos) →</a>
             </div>
@@ -929,22 +999,18 @@
         <div class="service-grid">
           <article class="card">
             <img class="card-img" src="assets/images/hoodie.png" alt="Bordado personalizado">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-14]</div>
             <div class="card-body"><h3 data-i18n="app-1-title">Bordado Personalizado</h3><p data-i18n="app-1-desc">Logos corporativos, uniformes premium, gorras y prendas que necesitan durabilidad máxima.</p></div>
           </article>
           <article class="card">
             <img class="card-img" src="assets/images/screenprint deseign garment.png" alt="Serigrafía">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-15]</div>
             <div class="card-body"><h3 data-i18n="app-2-title">Serigrafía</h3><p data-i18n="app-2-desc">El más económico para volumen. Colores vivos, duraderos e ideales para eventos y uniformes.</p></div>
           </article>
           <article class="card">
             <img class="card-img" src="assets/images/DTF impress.png" alt="Heat Transfer DTF">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-16]</div>
             <div class="card-body"><h3 data-i18n="app-3-title">Heat Transfer / DTF</h3><p data-i18n="app-3-desc">Sin límite de colores. Perfecto para diseños complejos, fotografías y piezas únicas.</p></div>
           </article>
           <article class="card">
             <img class="card-img" src="assets/images/banner design.png" alt="Stickers de vinil">
-            <div style="background:var(--red); color:white; text-align:center; font-weight:bold; font-size:12px; padding:2px;">[IMG-17]</div>
             <div class="card-body"><h3 data-i18n="app-4-title">Stickers de Vinil</h3><p data-i18n="app-4-desc">Desde una calcomanía hasta vinilado para superficies, ventanas o vehículos.</p></div>
           </article>
         </div>
@@ -1046,7 +1112,7 @@
           <h4 data-i18n="footer-nav-title">Navegación</h4>
           <p>
             <a href="#inicio" data-i18n="nav-home">Inicio</a><br>
-            <a href="#trabajos" data-i18n="nav-portfolio">Portafolio</a><br>
+            <a href="#portafolio" data-i18n="nav-portfolio">Portafolio</a><br>
             <a href="#about" data-i18n="nav-about">¿Quiénes somos?</a><br>
             <a href="#cotizar" data-i18n="nav-quote">Cotizar</a>
           </p>
@@ -1056,6 +1122,128 @@
     </div>
   </footer>
 
+  <script src="assets/portfolio/portfolio.js"></script>
+  <script>
+    // --- Portafolio: galería con filtros y vista ampliada ---
+    (function () {
+      const BASE = 'assets/portfolio/';
+      const PAGE = 9; // fotos visibles antes de "Ver más"
+      const items = Array.isArray(window.KAZE_PORTFOLIO) ? window.KAZE_PORTFOLIO.filter(it => it && it.foto) : [];
+      const cats = window.KAZE_PORTFOLIO_CATEGORIAS || {};
+      const grid = document.getElementById('pfGrid');
+      const filters = document.getElementById('pfFilters');
+      const moreBtn = document.getElementById('pfMore');
+      const lb = document.getElementById('pfLightbox');
+      const lbImg = document.getElementById('pfLbImg');
+      const lbCap = document.getElementById('pfLbCap');
+      const lbCount = document.getElementById('pfLbCount');
+      if (!grid || !filters) return;
+
+      let active = 'all';
+      let expanded = false;
+      let visible = [];
+      let current = 0;
+
+      const lang = () => (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'es';
+      // translations se define en el script siguiente; mientras no exista se usan los textos en español de respaldo
+      const FALLBACK = { 'portfolio-all': 'Todos', 'portfolio-more': 'Ver más trabajos', 'portfolio-less': 'Ver menos', 'portfolio-empty': 'Pronto agregaremos fotos de esta categoría.' };
+      const t = key => { const tr = (typeof translations !== 'undefined') ? translations : null; return (tr && tr[lang()] && tr[lang()][key]) || FALLBACK[key] || key; };
+      const esc = str => String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const text = it => it[lang()] || it.es || it.en || '';
+      const catName = key => (cats[key] && (cats[key][lang()] || cats[key].es)) || key || '';
+      const full = it => /^(https?:)?\//.test(it.foto) ? it.foto : BASE + it.foto;
+      const thumb = it => /^(https?:)?\//.test(it.foto) ? it.foto : BASE + 'thumbs/' + it.foto.replace(/\.[a-z0-9]+$/i, '') + '.webp';
+
+      function renderFilters() {
+        const used = Object.keys(cats).filter(k => items.some(it => it.categoria === k));
+        items.forEach(it => { if (it.categoria && !used.includes(it.categoria)) used.push(it.categoria); });
+        filters.innerHTML = ['all'].concat(used).map(k =>
+          `<button type="button" class="pf-chip" data-cat="${esc(k)}" aria-pressed="${k === active}">${esc(k === 'all' ? t('portfolio-all') : catName(k))}</button>`
+        ).join('');
+      }
+
+      function render() {
+        renderFilters();
+        const filtered = items.filter(it => active === 'all' || it.categoria === active);
+        visible = filtered;
+        const shown = expanded ? filtered : filtered.slice(0, PAGE);
+        if (!filtered.length) {
+          grid.innerHTML = `<p class="pf-empty">${esc(t('portfolio-empty'))}</p>`;
+        } else {
+          grid.innerHTML = shown.map((it, i) => `
+            <button type="button" class="pf-item" data-index="${i}" aria-label="${esc(text(it))}">
+              <img src="${esc(thumb(it))}" data-full="${esc(full(it))}" alt="${esc(text(it))}" loading="lazy" decoding="async">
+              <span class="pf-cap"><small>${esc(catName(it.categoria))}</small><span>${esc(text(it))}</span></span>
+            </button>`).join('');
+          // Si no existe la miniatura (foto subida sin el script), usa la foto completa
+          grid.querySelectorAll('img').forEach(img => {
+            img.addEventListener('error', () => { if (img.src.indexOf(img.dataset.full) === -1) img.src = img.dataset.full; }, { once: true });
+          });
+        }
+        if (moreBtn) {
+          moreBtn.hidden = filtered.length <= PAGE;
+          moreBtn.textContent = t(expanded ? 'portfolio-less' : 'portfolio-more');
+        }
+      }
+
+      function show(i) {
+        if (!visible.length) return;
+        current = (i + visible.length) % visible.length;
+        const it = visible[current];
+        lbImg.src = full(it);
+        lbImg.alt = text(it);
+        lbCap.innerHTML = `<small>${esc(catName(it.categoria))}</small>${esc(text(it))}`;
+        lbCount.textContent = `${current + 1} / ${visible.length}`;
+      }
+
+      function open(i) {
+        show(i);
+        if (typeof lb.showModal === 'function') lb.showModal(); else lb.setAttribute('open', '');
+        document.body.style.overflow = 'hidden';
+      }
+      function close() {
+        if (typeof lb.close === 'function') lb.close(); else lb.removeAttribute('open');
+      }
+
+      filters.addEventListener('click', e => {
+        const b = e.target.closest('.pf-chip');
+        if (!b) return;
+        active = b.dataset.cat;
+        expanded = false;
+        render();
+      });
+      grid.addEventListener('click', e => {
+        const b = e.target.closest('.pf-item');
+        if (b) open(Number(b.dataset.index));
+      });
+      if (moreBtn) moreBtn.addEventListener('click', () => {
+        expanded = !expanded;
+        render();
+        if (!expanded) document.getElementById('portafolio').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      document.getElementById('pfLbClose').addEventListener('click', close);
+      document.getElementById('pfLbPrev').addEventListener('click', () => show(current - 1));
+      document.getElementById('pfLbNext').addEventListener('click', () => show(current + 1));
+      lb.addEventListener('close', () => { document.body.style.overflow = ''; });
+      lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('pf-lb-inner')) close(); });
+      lb.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') show(current - 1);
+        if (e.key === 'ArrowRight') show(current + 1);
+      });
+      let touchX = null;
+      lb.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+      lb.addEventListener('touchend', e => {
+        if (touchX === null) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+        touchX = null;
+      });
+
+      window.renderPortfolio = render;
+      render();
+    })();
+  </script>
   <script>
     // --- Translations ---
     const translations = {
@@ -1064,7 +1252,13 @@
         "nav-about": "Quiénes somos",
         "nav-signs": "Letreros",
         "nav-apparel": "Apparel",
-        "nav-editor": "Diseña tu Prenda",
+        "portfolio-eyebrow": "Portafolio",
+        "portfolio-title": "Trabajos hechos en nuestro taller",
+        "portfolio-lead": "Letreros, bordado, ropa y más para negocios de Watsonville y alrededores. Toca una foto para verla en grande.",
+        "portfolio-all": "Todos",
+        "portfolio-more": "Ver más trabajos",
+        "portfolio-less": "Ver menos",
+        "portfolio-empty": "Pronto agregaremos fotos de esta categoría.",
         "nav-wrapstudio": "Estudio 3D",
         "nav-quote": "Cotizar",
         "nav-home": "Inicio",
@@ -1091,7 +1285,7 @@
         "service-3-desc": "Acabados premium con bordadora industrial multicabezal y serigrafía profesional. Cada puntada, perfecta.",
         "service-process-link": "Conocer proceso →",
         "service-4-title": "Stickers, Vinil & Más",
-        "service-4-desc": "Stickers de corte, vinil adhesivo, llaveros, mochilas and merchandising que tus clientes no olvidan.",
+        "service-4-desc": "Stickers de corte, vinil adhesivo, llaveros, mochilas y merchandising que tus clientes no olvidan.",
         "service-catalog-link": "Ver catálogo →",
         "process-eyebrow": "Proceso claro",
         "process-title": "Así de simple es trabajar con nosotros",
@@ -1142,7 +1336,7 @@
         "sign-1-desc": "El efecto neón con tecnología LED moderna. Bajo consumo, larga vida e impacto visual máximo.",
         "badge-premium": "Premium",
         "sign-2-title": "Acrílico Retroiluminado",
-        "sign-2-desc": "Letras or logos con iluminación trasera LED para recepciones, fachadas y puntos de venta.",
+        "sign-2-desc": "Letras o logos con iluminación trasera LED para recepciones, fachadas y puntos de venta.",
         "sign-3-title": "Letras 3D con Iluminación",
         "sign-3-desc": "Presencia total en fachadas de tiendas y negocios con mucho tráfico peatonal.",
         "sign-4-title": "Lightbox / Cajas de Luz",
@@ -1156,8 +1350,8 @@
         "chip-bars": "Bares",
         "chip-unis": "Universidades",
         "apparel-eyebrow": "Ropa personalizada",
-        "apparel-title": "Uniformes, merch and apparel que representan tu marca.",
-        "apparel-lead": "Bordado industrial, serigrafía, heat transfer and DTF: la técnica correcta para cada proyecto y cada presupuesto.",
+        "apparel-title": "Uniformes, merch y apparel que representan tu marca.",
+        "apparel-lead": "Bordado industrial, serigrafía, heat transfer y DTF: la técnica correcta para cada proyecto y cada presupuesto.",
         "apparel-editor-cta": "Probar Creador de Mockups →",
         "apparel-wrapstudio-cta": "Estudio 3D (Prendas y Vehículos) →",
         "app-1-title": "Bordado Personalizado",
@@ -1218,7 +1412,13 @@
         "nav-about": "About Us",
         "nav-signs": "Signs",
         "nav-apparel": "Apparel",
-        "nav-editor": "Design Apparel",
+        "portfolio-eyebrow": "Portfolio",
+        "portfolio-title": "Work made in our shop",
+        "portfolio-lead": "Signs, embroidery, apparel and more for businesses in Watsonville and nearby. Tap a photo to see it larger.",
+        "portfolio-all": "All",
+        "portfolio-more": "See more work",
+        "portfolio-less": "See less",
+        "portfolio-empty": "Photos for this category are coming soon.",
         "nav-wrapstudio": "3D Studio",
         "nav-quote": "Get Quote",
         "nav-home": "Home",
@@ -1398,6 +1598,9 @@
 
       // Update document lang
       document.documentElement.lang = lang;
+
+      // Re-render portfolio texts
+      if (typeof window.renderPortfolio === 'function') window.renderPortfolio();
     }
 
     // --- Theme & Tweaks ---
@@ -1582,53 +1785,52 @@
         title: { es: "Letreros Luminosos", en: "Lighted Signs" },
         desc: { es: "Letras 3D, cajas de luz, neón LED y acrílico retroiluminado. Diseñamos e instalamos letreros que hacen que tu negocio destaque día y noche.", en: "3D letters, lightboxes, LED neon, and backlit acrylic. We design and install signs that make your business stand out day and night." },
         images: [
-          { url: "assets/images/sign1.png", label: "[IMG-18]" },
-          { url: "assets/images/sign2.png", label: "[IMG-19]" },
-          { url: "assets/images/sign3.png", label: "[IMG-20]" },
-          { url: "assets/images/sign4.png", label: "[IMG-21]" }
+          { url: "assets/images/sign1.png" },
+          { url: "assets/images/sign2.png" },
+          { url: "assets/images/sign3.png" },
+          { url: "assets/images/sign4.png" }
         ]
       },
       apparel: {
         title: { es: "Ropa Personalizada", en: "Custom Apparel" },
         desc: { es: "Uniformes para tu equipo, merch para tu marca. Ofrecemos camisetas, hoodies, gorras y chaquetas de las mejores marcas, listas para ser personalizadas.", en: "Uniforms for your team, merch for your brand. We offer t-shirts, hoodies, hats, and jackets from top brands, ready to be customized." },
         images: [
-          { url: "assets/images/shirts design.png", label: "[IMG-22]" },
-          { url: "assets/images/hoodie.png", label: "[IMG-23]" },
-          { url: "assets/images/DTF garment.png", label: "[IMG-24]" },
-          { url: "assets/images/kit camisa & gorra.png", label: "[IMG-25]" }
+          { url: "assets/images/shirts design.png" },
+          { url: "assets/images/hoodie.png" },
+          { url: "assets/images/DTF garment.png" },
+          { url: "assets/images/kit camisa & gorra.png" }
         ]
       },
       embroidery: {
         title: { es: "Bordado & Serigrafía", en: "Embroidery & Silkscreen" },
         desc: { es: "Técnicas industriales de alta durabilidad. Bordado multicabezal para acabados premium y serigrafía de alta precisión para pedidos por volumen.", en: "Industrial high-durability techniques. Multi-head embroidery for premium finishes and high-precision silkscreen for volume orders." },
         images: [
-          { url: "assets/images/embrodeiry hat.png", label: "[IMG-26]" },
-          { url: "assets/images/beanies.png", label: "[IMG-27]" },
-          { url: "assets/images/Hero picture prendas.png", label: "[IMG-28]" },
-          { url: "assets/images/screenprint deseign garment.png", label: "[IMG-29]" }
+          { url: "assets/images/embrodeiry hat.png" },
+          { url: "assets/images/beanies.png" },
+          { url: "assets/images/Hero picture prendas.png" },
+          { url: "assets/images/screenprint deseign garment.png" }
         ]
       },
       stickers: {
         title: { es: "Stickers, Vinil & Más", en: "Stickers, Vinyl & More" },
         desc: { es: "Detalles que cuentan. Stickers troquelados, vinil para ventanas y vehículos, y artículos promocionales para que tus clientes te recuerden.", en: "Details matter. Die-cut stickers, window and vehicle vinyl, and promotional items so your customers remember you." },
         images: [
-          { url: "assets/images/Keychains.png", label: "[IMG-30]" },
-          { url: "assets/images/banner design.png", label: "[IMG-31]" },
-          { url: "assets/images/grabados picture.png", label: "[IMG-32]" },
-          { url: "assets/images/punto de pago.png", label: "[IMG-33]" }
+          { url: "assets/images/Keychains.png" },
+          { url: "assets/images/banner design.png" },
+          { url: "assets/images/grabados picture.png" },
+          { url: "assets/images/punto de pago.png" }
         ]
       }
     };
     function openModal(id) {
       const modal = document.getElementById('service-modal');
       const data = servicesData[id];
-      const lang = window.currentLang || 'es';
+      const lang = (typeof currentLang !== 'undefined' && currentLang) || 'es';
       document.getElementById('modal-title').textContent = data.title[lang];
       document.getElementById('modal-desc').textContent = data.desc[lang];
       document.getElementById('modal-carousel').innerHTML = data.images.map(img => 
         `<div style="position:relative; flex-shrink:0;">
            <img src="${img.url}" alt="Sample">
-           <div style="position:absolute; bottom:10px; right:10px; background:var(--red); color:white; padding:2px 6px; font-size:12px; font-weight:bold; border-radius:4px; z-index:10;">${img.label}</div>
          </div>`
       ).join('');
       modal.classList.add('active');
