@@ -23,30 +23,9 @@ import {
   Send
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { GoogleGenAI } from "@google/genai";
 import { QuoteModal } from './QuoteModal';
+import { listProjects, putProject, deleteProject as deleteStoredProject, persistUrl } from '../lib/projectStore';
 
-// Safe API key initialization
-const getApiKey = () => {
-  try {
-    if (typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY) {
-      return process.env.GEMINI_API_KEY;
-    }
-  } catch (_e) {}
-  
-  try {
-    // @ts-ignore
-    const metaEnv = import.meta.env;
-    if (metaEnv) {
-      return metaEnv.VITE_GEMINI_API_KEY || metaEnv.GEMINI_API_KEY || "";
-    }
-  } catch (_e) {}
-  
-  return "";
-};
-
-const aiApiKey = getApiKey();
-const ai = new GoogleGenAI({ apiKey: aiApiKey || "MOCK_KEY" });
 
 interface Layer {
   id: string;
@@ -69,6 +48,8 @@ interface Project {
   id: string;
   name: string;
   vehicle_image: string;
+  vehicle_size?: { width: number; height: number };
+  is_default_vehicle?: boolean;
   layers: Layer[];
   globalBodyMaskUrl?: string;
   selectedPanel: string[];
@@ -614,20 +595,30 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [historyIndex, history]);
 
+  // Refs so history writes never read a stale index/layers from an old render.
+  const historyIndexRef = useRef(-1);
+  const layersRef = useRef<Layer[]>([]);
+  useEffect(() => { layersRef.current = layers; }, [layers]);
+
   const saveToHistory = (newLayers: Layer[]) => {
+    const idx = historyIndexRef.current;
+    const snapshot = JSON.parse(JSON.stringify(newLayers));
     setHistory(prevHistory => {
-      const newHistory = prevHistory.slice(0, historyIndex + 1);
-      newHistory.push(JSON.parse(JSON.stringify(newLayers)));
+      const newHistory = prevHistory.slice(0, idx + 1);
+      newHistory.push(snapshot);
       if (newHistory.length > 50) newHistory.shift();
-      setHistoryIndex(newHistory.length - 1);
       return newHistory;
     });
+    const newIdx = Math.min(idx + 1, 49);
+    historyIndexRef.current = newIdx;
+    setHistoryIndex(newIdx);
   };
 
   const undo = () => {
     if (historyIndex > 0) {
       const prevIndex = historyIndex - 1;
       setLayers(JSON.parse(JSON.stringify(history[prevIndex])));
+      historyIndexRef.current = prevIndex;
       setHistoryIndex(prevIndex);
     }
   };
@@ -636,65 +627,75 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
     if (historyIndex < history.length - 1) {
       const nextIndex = historyIndex + 1;
       setLayers(JSON.parse(JSON.stringify(history[nextIndex])));
+      historyIndexRef.current = nextIndex;
       setHistoryIndex(nextIndex);
     }
   };
 
   const updateLayersWithHistory = (newLayers: Layer[] | ((prev: Layer[]) => Layer[]), skipHistory = false) => {
-    setLayers(prev => {
-      const updated = typeof newLayers === 'function' ? newLayers(prev) : newLayers;
-      if (!skipHistory) {
-        setTimeout(() => saveToHistory(updated), 0);
-      }
-      return updated;
-    });
+    const updated = typeof newLayers === 'function' ? newLayers(layersRef.current) : newLayers;
+    layersRef.current = updated;
+    setLayers(updated);
+    if (!skipHistory) saveToHistory(updated);
   };
 
   const fetchProjects = () => {
-    try {
-      const stored = localStorage.getItem('wrapstudio_projects');
-      if (stored) {
-        setProjects(JSON.parse(stored));
-      } else {
-        setProjects([]);
-      }
-    } catch (err) {
-      console.error("Failed to load local projects", err);
-    }
+    listProjects<Project>()
+      .then(setProjects)
+      .catch(err => console.error("Failed to load local projects", err));
   };
 
-  const saveProject = () => {
+  const saveProject = async () => {
+    const name = prompt("Nombre del proyecto:", `Proyecto Auto ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`);
+    if (!name) return;
     try {
-      const name = prompt("Nombre del proyecto:", `Proyecto Auto ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`);
-      if (!name) return;
-      
+      // Convert temporary blob: links into data URLs so the project survives a reload.
+      const persistedLayers = await Promise.all(layers.map(async l => ({
+        ...l,
+        url: (await persistUrl(l.url)) || l.url,
+        maskUrl: await persistUrl(l.maskUrl),
+      })));
       const newProject: Project = {
-        id: Math.random().toString(36).substr(2, 9),
+        id: Math.random().toString(36).slice(2, 11),
         name,
-        vehicle_image: vehicleUrl,
-        layers,
-        globalBodyMaskUrl,
+        vehicle_image: (await persistUrl(vehicleUrl)) || vehicleUrl,
+        vehicle_size: vehicleSize,
+        is_default_vehicle: isDefaultVehicle,
+        layers: persistedLayers,
+        globalBodyMaskUrl: await persistUrl(globalBodyMaskUrl),
         selectedPanel,
         created_at: new Date().toISOString()
       };
-      
-      const updated = [...projects, newProject];
-      localStorage.setItem('wrapstudio_projects', JSON.stringify(updated));
-      setProjects(updated);
-      alert("Proyecto guardado localmente con éxito.");
+      await putProject(newProject);
+      fetchProjects();
+      alert("Proyecto guardado en este navegador.");
     } catch (err) {
       console.error("Failed to save project", err);
       alert("Error al guardar el proyecto.");
     }
   };
 
-  const deleteProject = (id: string, e: React.MouseEvent) => {
+  const openProject = (p: Project) => {
+    if (p.vehicle_size) setVehicleSize(p.vehicle_size);
+    setIsDefaultVehicle(p.is_default_vehicle ?? p.vehicle_image === 'sedan_template.png');
+    setVehicleUrl(p.vehicle_image);
+    setLayers(p.layers);
+    layersRef.current = p.layers;
+    setHistory([JSON.parse(JSON.stringify(p.layers))]);
+    historyIndexRef.current = 0;
+    setHistoryIndex(0);
+    setSelectedPanel(p.selectedPanel || ['Front Door', 'Rear Door']);
+    setGlobalBodyMaskUrl(p.globalBodyMaskUrl);
+    setActiveLayerId(p.layers.length > 0 ? p.layers[0].id : null);
+    setShowProjects(false);
+  };
+
+  const removeProject = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!confirm("¿Estás seguro de que quieres eliminar este proyecto?")) return;
     try {
-      const updated = projects.filter(p => p.id !== id);
-      localStorage.setItem('wrapstudio_projects', JSON.stringify(updated));
-      setProjects(updated);
+      await deleteStoredProject(id);
+      setProjects(prev => prev.filter(p => p.id !== id));
     } catch (err) {
       console.error("Failed to delete project", err);
     }
@@ -1322,7 +1323,7 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div className="panel-logo" style={{ transform: 'none', margin: 0 }}>✦</div>
-            <span className="panel-title" style={{ fontSize: '18px', fontWeight: 'bold', color: '#fff' }}>MockupMKR</span>
+            <span className="panel-title" style={{ fontSize: '18px', fontWeight: 'bold', color: '#fff', whiteSpace: 'nowrap' }}>Estudio Kaze</span>
           </div>
           <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border-glass)' }}></div>
           
@@ -1345,8 +1346,8 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
               outline: 'none'
             }}
           >
-            <option value="car">🚗 Rotulación de Auto 2D (WrapStudio)</option>
-            <option value="tshirt">👕 Camiseta 3D (T-Shirt)</option>
+            <option value="tshirt">👕 Camiseta 3D</option>
+            <option value="car">🚗 Rotulación de auto</option>
           </select>
         </div>
 
@@ -1406,59 +1407,6 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
             <Save className="size-3.5" />
             Guardar
           </button>
-          <button 
-            onClick={handleQuoteClick}
-            className="btn-base"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '6px 14px',
-              fontSize: '12px',
-              fontWeight: '800',
-              background: 'var(--accent)',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              color: '#09090B',
-              height: '34px',
-              boxShadow: '0 0 12px var(--accent-glow-strong)',
-              transition: 'all 0.2s'
-            }}
-          >
-            <Send className="size-3.5" />
-            Cotizar con este Diseño (Adjuntar PNG)
-          </button>
-          <button 
-            onClick={() => exportResult(true)}
-            className="btn-base"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '6px 14px',
-              fontSize: '12px',
-              fontWeight: '600',
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid var(--border-glass)',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              color: 'var(--text-body)',
-              height: '34px',
-              transition: 'all 0.2s'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
-              e.currentTarget.style.color = '#ffffff';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
-              e.currentTarget.style.color = 'var(--text-body)';
-            }}
-          >
-            <Download className="size-3.5" />
-            Descargar PNG
-          </button>
         </div>
       </header>
 
@@ -1501,14 +1449,7 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
                 {projects.map(p => (
                   <div
                     key={p.id}
-                    onClick={() => {
-                      setVehicleUrl(p.vehicle_image);
-                      setLayers(p.layers);
-                      setSelectedPanel(p.selectedPanel || ['Front Door', 'Rear Door']);
-                      if (p.globalBodyMaskUrl) setGlobalBodyMaskUrl(p.globalBodyMaskUrl);
-                      if (p.layers.length > 0) setActiveLayerId(p.layers[0].id);
-                      setShowProjects(false);
-                    }}
+                    onClick={() => openProject(p)}
                     style={{
                       padding: '12px',
                       borderRadius: '8px',
@@ -1534,7 +1475,7 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
                       <p style={{ fontSize: '10px', color: 'var(--text-muted)', margin: 0 }}>{new Date(p.created_at).toLocaleDateString()}</p>
                     </div>
                     <button 
-                      onClick={(e) => deleteProject(p.id, e)}
+                      onClick={(e) => removeProject(p.id, e)}
                       style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px' }}
                       onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
                       onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
@@ -2633,23 +2574,17 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
                     if (!aiPrompt.trim()) return;
                     setIsGeneratingAi(true);
                     try {
-                      const response = await ai.models.generateImages({
-                        model: "imagen-3.0-generate-002",
-                        prompt: aiPrompt,
-                        config: {
-                          numberOfImages: 1,
-                        },
+                      // La IA corre en el servidor (OpenAI); la clave nunca llega al navegador.
+                      const res = await fetch('/api/generate-image', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prompt: aiPrompt })
                       });
-                      const generated = response.generatedImages;
-                      if (!generated || generated.length === 0) {
-                        throw new Error("No images generated");
+                      const result = await res.json().catch(() => ({}));
+                      if (!res.ok || !result.success || !result.image) {
+                        throw new Error(result.error || 'No se pudo generar la imagen.');
                       }
-                      const firstImg = generated[0];
-                      if (!firstImg || !firstImg.image || !firstImg.image.imageBytes) {
-                        throw new Error("Invalid image format from Gemini AI");
-                      }
-                      const base64 = firstImg.image.imageBytes;
-                      const url = `data:image/png;base64,${base64}`;
+                      const url: string = result.image;
                       
                       // Calculate initial scale to fit nicely on the canvas (e.g. max 240px wide)
                       const renderedUnscaledWidth = (1024 / vehicleSize.width) * 800;
@@ -2677,7 +2612,7 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
                       setAiPrompt('');
                     } catch (err) {
                       console.error("AI image generation failed", err);
-                      alert("Error al generar la imagen. Comprueba tu clave de API.");
+                      alert((err as Error).message || "No se pudo generar la imagen. Intenta de nuevo.");
                     } finally {
                       setIsGeneratingAi(false);
                     }

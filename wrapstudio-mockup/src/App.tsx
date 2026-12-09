@@ -1,8 +1,9 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, lazy, Suspense } from 'react'
 import { ControlPanel } from './components/ControlPanel'
 import { MockupViewer } from './components/MockupViewer'
 import { DielineWorkspace } from './components/DielineWorkspace'
-import { CarWrapWorkspace } from './components/CarWrapWorkspace'
+// The car editor only downloads when the user switches to it.
+const CarWrapWorkspace = lazy(() => import('./components/CarWrapWorkspace').then(m => ({ default: m.CarWrapWorkspace })))
 import { QuoteModal } from './components/QuoteModal'
 
 export interface DecalLayer {
@@ -83,6 +84,14 @@ export function clampDecalPosition(
     const clampedY = minY <= maxY ? Math.max(minY, Math.min(maxY, offsetY)) : 0
     return { offsetX: clampedX, offsetY: clampedY }
   }
+}
+
+function contrastTextColor(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex)
+  if (!m) return '#111111'
+  const n = parseInt(m[1], 16)
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  return lum > 0.6 ? '#111111' : '#ffffff'
 }
 
 export default function App() {
@@ -195,7 +204,7 @@ export default function App() {
       url: type === 'image' ? (urlOrText || null) : null,
       text: type === 'text' ? (urlOrText || 'TEXTO') : undefined,
       fontFamily: type === 'text' ? 'Plus Jakarta Sans' : undefined,
-      color: type === 'text' ? '#ffffff' : undefined,
+      color: undefined,
       region: 'front',
       scale: 0.30,
       offsetX: 0,
@@ -204,6 +213,9 @@ export default function App() {
       visible: true,
       aspect: 1.0,
     }
+
+    // Text starts in a color that contrasts with the shirt so it is visible right away.
+    if (type === 'text') newLayer.color = contrastTextColor(state.shirtColor)
 
     setState(prev => ({
       ...prev,
@@ -221,7 +233,7 @@ export default function App() {
       }
       img.src = urlOrText
     }
-  }, [updateLayer])
+  }, [updateLayer, state.shirtColor])
 
   const removeLayer = useCallback((id: string) => {
     setState(prev => {
@@ -260,7 +272,7 @@ export default function App() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <div className="panel-logo" style={{ transform: 'none', margin: 0 }}>✦</div>
-                <span className="panel-title" style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--text-white)' }}>MockupMKR</span>
+                <span className="panel-title" style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--text-white)', whiteSpace: 'nowrap' }}>Estudio Kaze</span>
               </div>
               <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border-glass)' }}></div>
               <select
@@ -282,14 +294,11 @@ export default function App() {
                   outline: 'none'
                 }}
               >
-                <option value="tshirt">👕 Camiseta 3D (T-Shirt)</option>
-                <option value="car">🚗 Rotulación de Auto 2D (WrapStudio)</option>
+                <option value="tshirt">👕 Camiseta 3D</option>
+                <option value="car">🚗 Rotulación de auto</option>
               </select>
             </div>
             
-            <div className="desktop-only" style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '12px', color: 'var(--text-muted)' }}>
-              <span>Local Dev Mode (v1.2.0)</span>
-            </div>
           </header>
 
           <div className="app-body">
@@ -316,7 +325,7 @@ export default function App() {
                   />
                   {/* Top-right badge */}
                   <div className="viewer-badge">
-                    Drag to rotate · Scroll to zoom
+                    Arrastra para girar · Rueda o pellizco para acercar
                   </div>
                 </>
               ) : (
@@ -330,9 +339,11 @@ export default function App() {
           </div>
         </>
       ) : (
-        <CarWrapWorkspace
-          onBackToTshirt={() => update({ mockupType: 'tshirt' })}
-        />
+        <Suspense fallback={<div className="lazy-loading">Cargando editor de rotulación…</div>}>
+          <CarWrapWorkspace
+            onBackToTshirt={() => update({ mockupType: 'tshirt' })}
+          />
+        </Suspense>
       )}
 
       {/* Onboarding Tutorial Overlay */}
@@ -354,13 +365,13 @@ export default function App() {
               {tourStep === 2 && (
                 <>
                   <h3>🎨 Agrega tus Diseños</h3>
-                  <p>Haz clic en <strong>+ Add Image</strong> o <strong>+ Add Text</strong> en el panel para subir logotipos o frases y comenzar a personalizar la prenda.</p>
+                  <p>Haz clic en <strong>+ Imagen</strong> o <strong>+ Texto</strong> en el panel para subir logotipos o frases y comenzar a personalizar la prenda.</p>
                 </>
               )}
               {tourStep === 3 && (
                 <>
                   <h3>📐 Tiradores "Estilo Photoshop"</h3>
-                  <p>Arrastra tu diseño en 3D directamente sobre la camiseta. En la pestaña <strong>2D Pattern</strong> o sobre el 3D, usa los tiradores de las esquinas para cambiar el tamaño y la rotación del diseño libremente.</p>
+                  <p>Arrastra tu diseño en 3D directamente sobre la camiseta. En la pestaña <strong>Patrón 2D</strong> o sobre el 3D, usa los tiradores de las esquinas para cambiar el tamaño y la rotación del diseño libremente.</p>
                 </>
               )}
             </div>

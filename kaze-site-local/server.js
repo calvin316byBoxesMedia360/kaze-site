@@ -117,6 +117,127 @@ function sendJson(res, status, payload, extraHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
+// --- Generación de imágenes con OpenAI (WrapStudio) -------------------------
+// La clave vive solo en el servidor (variable OPENAI_API_KEY en Railway).
+// Límites para cuidar la factura: por IP y un tope diario global.
+const AI_MAX_PROMPT = 1000;
+const AI_IP_WINDOW_MS = 60 * 60 * 1000;                                   // 1 hora
+const AI_IP_MAX = Number(process.env.AI_IMAGES_PER_IP_HOUR || 6);       // por IP por hora
+const AI_DAILY_MAX = Number(process.env.AI_IMAGES_PER_DAY || 60);       // total por día
+const aiHits = new Map(); // ip -> [timestamps]
+let aiDay = { date: "", count: 0 };
+
+function aiLimitReason(ip) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (aiDay.date !== today) aiDay = { date: today, count: 0 };
+  if (aiDay.count >= AI_DAILY_MAX) return "Se alcanzó el límite diario de imágenes con IA. Intenta mañana.";
+  const now = Date.now();
+  const recent = (aiHits.get(ip) || []).filter(t => now - t < AI_IP_WINDOW_MS);
+  if (recent.length >= AI_IP_MAX) {
+    aiHits.set(ip, recent);
+    return "Has generado muchas imágenes seguidas. Intenta de nuevo en un rato.";
+  }
+  recent.push(now);
+  aiHits.set(ip, recent);
+  aiDay.count++;
+  return null;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, times] of aiHits) {
+    const recent = times.filter(t => now - t < AI_IP_WINDOW_MS);
+    if (recent.length === 0) aiHits.delete(ip); else aiHits.set(ip, recent);
+  }
+}, AI_IP_WINDOW_MS).unref();
+
+function readJsonBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let received = 0;
+    req.on("data", chunk => {
+      received += chunk.length;
+      if (received > maxBytes) { reject(Object.assign(new Error("too large"), { status: 413 })); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try {
+        const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("not an object");
+        resolve(data);
+      } catch (e) { reject(Object.assign(new Error("bad json"), { status: 400 })); }
+    });
+    req.on("error", reject);
+  });
+}
+
+async function handleGenerateImage(req, res) {
+  if (req.method !== "POST") {
+    sendJson(res, 405, { success: false, error: "Método no permitido" }, { "Allow": "POST" });
+    return;
+  }
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    sendJson(res, 503, { success: false, error: "La generación con IA no está disponible por ahora." });
+    return;
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req, 16 * 1024);
+  } catch (e) {
+    sendJson(res, e.status || 400, { success: false, error: e.status === 413 ? "La solicitud es demasiado grande." : "Datos inválidos." });
+    return;
+  }
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, AI_MAX_PROMPT) : "";
+  if (!prompt) {
+    sendJson(res, 400, { success: false, error: "Escribe una descripción para la imagen." });
+    return;
+  }
+
+  const limited = aiLimitReason(getClientIp(req));
+  if (limited) {
+    sendJson(res, 429, { success: false, error: limited });
+    return;
+  }
+
+  const model = process.env.OPENAI_IMAGE_MODEL || "gpt-image-1";
+  const isGptImage = model.startsWith("gpt-image");
+  const payload = {
+    model,
+    prompt: `Gráfico para rotulación (wrap) de vehículo o estampado, colores vivos, alta resolución: ${prompt}`,
+    n: 1,
+    size: "1024x1024",
+    ...(isGptImage
+      ? { quality: process.env.OPENAI_IMAGE_QUALITY || "medium", background: "transparent", output_format: "png" }
+      : { response_format: "b64_json" })
+  };
+
+  try {
+    const r = await fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(120000)
+    });
+    const data = await r.json().catch(() => ({}));
+    const b64 = data && data.data && data.data[0] && data.data[0].b64_json;
+    if (!r.ok || !b64) {
+      const code = data && data.error && data.error.code;
+      console.error("OpenAI image error:", r.status, data && data.error && data.error.message);
+      const msg = code === "moderation_blocked" || code === "content_policy_violation"
+        ? "Esa descripción no está permitida. Prueba con otra."
+        : "No se pudo generar la imagen. Intenta de nuevo.";
+      sendJson(res, 502, { success: false, error: msg });
+      return;
+    }
+    sendJson(res, 200, { success: true, image: `data:image/png;base64,${b64}` });
+  } catch (err) {
+    console.error("OpenAI image request failed:", err && err.message);
+    sendJson(res, 502, { success: false, error: "No se pudo generar la imagen. Intenta de nuevo." });
+  }
+}
+
 http.createServer((req, res) => {
   let urlPath;
   try {
@@ -125,6 +246,11 @@ http.createServer((req, res) => {
     // URL mal codificada (p. ej. "/%E0%A4%A"): antes tumbaba el servidor
     res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Bad request");
+    return;
+  }
+
+  if (urlPath === "/api/generate-image") {
+    handleGenerateImage(req, res);
     return;
   }
 

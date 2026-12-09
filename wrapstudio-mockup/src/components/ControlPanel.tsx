@@ -209,11 +209,6 @@ export function ControlPanel({
 
   return (
     <aside className="control-panel">
-      {/* Header */}
-      <div className="panel-header">
-        <div className="panel-logo">✦</div>
-        <span className="panel-title">MockupMKR</span>
-      </div>
 
       {/* Tab Buttons */}
       <div style={{ padding: '0 24px', marginTop: '12px' }}>
@@ -222,13 +217,13 @@ export function ControlPanel({
             onClick={() => onUpdate({ activeTab: '3d' })}
             className={`dieline-tab-btn ${state.activeTab === '3d' ? 'dieline-tab-btn--active' : ''}`}
           >
-            3D Studio
+            Estudio 3D
           </button>
           <button
             onClick={() => onUpdate({ activeTab: '2d' })}
             className={`dieline-tab-btn ${state.activeTab === '2d' ? 'dieline-tab-btn--active' : ''}`}
           >
-            2D Pattern
+            Patrón 2D
           </button>
         </div>
       </div>
@@ -274,14 +269,14 @@ export function ControlPanel({
                   className="btn-base btn-upload"
                   style={{ flex: 1, padding: '8px 12px' }}
                 >
-                  + Add Image
+                  + Imagen
                 </button>
                 <button
                   onClick={() => onAddLayer('text')}
                   className="btn-base btn-filled"
                   style={{ flex: 1, padding: '8px 12px' }}
                 >
-                  + Add Text
+                  + Texto
                 </button>
               </div>
 
@@ -303,7 +298,7 @@ export function ControlPanel({
                         </div>
                         <div className="layer-item-actions">
                           <button
-                            title="Toggle Visibility"
+                            title="Mostrar u ocultar"
                             onClick={(e) => {
                               e.stopPropagation()
                               onUpdateLayer(layer.id, { visible: !layer.visible })
@@ -313,7 +308,7 @@ export function ControlPanel({
                             {layer.visible ? '👁' : '✖'}
                           </button>
                           <button
-                            title="Delete Layer"
+                            title="Eliminar"
                             onClick={(e) => {
                               e.stopPropagation()
                               onRemoveLayer(layer.id)
@@ -329,7 +324,7 @@ export function ControlPanel({
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '12px 0', fontSize: '12px' }}>
-                  No active decals.
+                  Aún no hay diseños.
                 </div>
               )}
             </Section>
@@ -365,7 +360,7 @@ export function ControlPanel({
             </Section>
 
             {/* Background Presets */}
-            <Section label="Backdrops">
+            <Section label="Fondo">
               <div className="preset-grid">
                 <div
                   className="preset-card preset-card--active"
@@ -376,13 +371,13 @@ export function ControlPanel({
                     isGradient: false
                   })}
                 >
-                  <span className="tooltip">Studio Grey</span>
+                  <span className="tooltip">Gris estudio</span>
                 </div>
               </div>
             </Section>
 
             {/* Decal Layers Manager */}
-            <Section label="Graphic Decals (3D)">
+            <Section label="Diseños y Textos (3D)">
               <div className="chip-group" style={{ marginBottom: '8px' }}>
                 <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
                 <button
@@ -390,14 +385,14 @@ export function ControlPanel({
                   className="btn-base btn-upload"
                   style={{ flex: 1, padding: '8px 12px' }}
                 >
-                  + Add Image
+                  + Imagen
                 </button>
                 <button
                   onClick={() => onAddLayer('text')}
                   className="btn-base btn-filled"
                   style={{ flex: 1, padding: '8px 12px' }}
                 >
-                  + Add Text
+                  + Texto
                 </button>
               </div>
 
@@ -419,7 +414,7 @@ export function ControlPanel({
                         </div>
                         <div className="layer-item-actions">
                           <button
-                            title="Toggle Visibility"
+                            title="Mostrar u ocultar"
                             onClick={(e) => {
                               e.stopPropagation()
                               onUpdateLayer(layer.id, { visible: !layer.visible })
@@ -429,7 +424,7 @@ export function ControlPanel({
                             {layer.visible ? '👁' : '✖'}
                           </button>
                           <button
-                            title="Delete Layer"
+                            title="Eliminar"
                             onClick={(e) => {
                               e.stopPropagation()
                               onRemoveLayer(layer.id)
@@ -445,7 +440,7 @@ export function ControlPanel({
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '12px 0', fontSize: '12px' }}>
-                  No active decals.
+                  Aún no hay diseños.
                 </div>
               )}
             </Section>
@@ -454,12 +449,12 @@ export function ControlPanel({
 
         {/* Selected Layer Customizer (Rendered below in either tab if a layer is selected) */}
         {selectedLayer && (
-          <Section label={`Edit Decal: ${selectedLayer.type.toUpperCase()}`}>
+          <Section label={selectedLayer.type === 'text' ? 'Editar texto' : 'Editar imagen'}>
             {/* Text options rendered at the top if selected layer is text */}
             {selectedLayer.type === 'text' && (
               <>
                 <div className="slider-container" style={{ gap: '4px' }}>
-                  <span className="slider-label" style={{ fontSize: '12px', fontWeight: '600' }}>Text Content</span>
+                  <span className="slider-label" style={{ fontSize: '12px', fontWeight: '600' }}>Texto</span>
                   <input
                     type="text"
                     value={selectedLayer.text || ''}
@@ -479,7 +474,7 @@ export function ControlPanel({
                 </div>
 
                 <div className="slider-container" style={{ gap: '4px' }}>
-                  <span className="slider-label" style={{ fontSize: '12px', fontWeight: '600' }}>Font Family</span>
+                  <span className="slider-label" style={{ fontSize: '12px', fontWeight: '600' }}>Tipografía</span>
                   <select
                     value={selectedLayer.fontFamily || 'Plus Jakarta Sans'}
                     onChange={e => onUpdateLayer(selectedLayer.id, { fontFamily: e.target.value })}
@@ -503,7 +498,7 @@ export function ControlPanel({
                 </div>
 
                 <ColorRow
-                  label="Text Color"
+                  label="Color del texto"
                   value={selectedLayer.color || '#ffffff'}
                   onChange={col => onUpdateLayer(selectedLayer.id, { color: col })}
                 />
@@ -543,7 +538,7 @@ export function ControlPanel({
             })()}
 
             <Slider
-              label="Rotation (Deg)"
+              label="Rotación (grados)"
               min={0} max={360} step={5}
               value={selectedLayer.rotation}
               onChange={v => onUpdateLayer(selectedLayer.id, { rotation: v })}
@@ -572,10 +567,10 @@ export function ControlPanel({
                   cursor: 'pointer'
                 }}
               >
-                <option value="front">Frente (Front)</option>
-                <option value="back">Espalda (Back)</option>
-                <option value="left-sleeve">Manga Izquierda (L Sleeve)</option>
-                <option value="right-sleeve">Manga Derecha (R Sleeve)</option>
+                <option value="front">Frente</option>
+                <option value="back">Espalda</option>
+                <option value="left-sleeve">Manga izquierda</option>
+                <option value="right-sleeve">Manga derecha</option>
               </select>
             </div>
 
