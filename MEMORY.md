@@ -32,10 +32,12 @@ Al cerrar una iteración importante:
 ## Módulos Principales
 * `kaze-site-local/`: Directorio que Railway sirve en producción.
   * `index.html`: Landing page principal, con el botón de "Diseña tu Prenda" alineado junto a "Cotizar".
-  * `server.js`: Backend en Express que sirve archivos estáticos, maneja las redirecciones del SPA del editor (`/studio/`) y envía correos mediante la API de Resend.
+  * `server.js`: Backend en Node.js nativo (módulo `http`, sin Express) que sirve archivos estáticos y las SPAs (`/studio/`, `/wrapstudio/`) y envía correos llamando a la API de Resend con `fetch`.
   * `studio/`: Compilación optimizada en producción de Kaze Studio (el personalizador interactivo React).
   * `assets/mockups/`: Carpeta de imágenes base premium recortadas y procesadas por IA para la herramienta de diseño.
-* `kaze-studio/`: Aplicación SPA interactiva de diseño de mockups (React 18 + Vite 5 + TypeScript + Tailwind CSS).
+  * `wrapstudio/`: Compilación de producción de WrapStudio (estudio 3D de prendas y rotulación de autos). Es la herramienta enlazada desde el menú principal.
+* `kaze-studio/`: Aplicación SPA interactiva de diseño de mockups 2D (React 19 + Vite 6 + TypeScript). Retirada del menú principal; se conserva en `/studio/`.
+* `wrapstudio-mockup/`: Código fuente de WrapStudio (React + Vite + TypeScript). Compila hacia `kaze-site-local/wrapstudio/`.
 * `kaze-web/`: Estructura inicial en Next.js (reservada para futuras iteraciones v2.0).
 
 ---
@@ -54,13 +56,20 @@ Fecha local: 3 de Junio de 2026
 ## Decisiones Vigentes
 * La única fuente activa de trabajo es `C:\Users\boxes\Documents\Kaze`. La carpeta en descargas es solo de respaldo.
 * Toda nueva modificación debe ser commiteada y pusheada a la rama `main` de GitHub para actualizar producción en Railway.
-* El destinatario de cotizaciones por defecto del backend es `kazecustomdesign@yahoo.com`, configurable por variable de entorno (`NOTIFICATION_EMAIL`).
+* El destinatario de cotizaciones por defecto del backend es `calvin316@boxesmedia360.com` (titular de la cuenta de Resend, requerido en Sandbox), configurable por variable de entorno (`NOTIFICATION_EMAIL`). Cambiar a `kazecustomdesign@yahoo.com` requiere verificar un dominio en Resend.
 * Si se edita `kaze-studio`, se debe correr `npm run build` en su directorio para compilar la carpeta de producción en `/studio/` del servidor principal.
 * Si se edita `wrapstudio-mockup`, se debe correr `npm run build` en su directorio para compilar la carpeta de producción en `/wrapstudio/` del servidor principal.
 
 ---
 
 ## Historial De Iteraciones
+
+### 2026-12-09 - Seguridad del servidor y corrección de documentación (rama `fix/server-security-y-docs`)
+* **Archivos protegidos**: `server.js` ya no sirve archivos ni carpetas ocultos (`.env`, `.git`, `.railwayignore`) ni `server.js` / `package.json`.
+* **Estabilidad**: Una URL mal codificada (p. ej. `/%E0%A4%A`) responde `400`; antes tumbaba el proceso.
+* **Endpoint `/api/quote`**: Límite de 15 MB por solicitud, 5 cotizaciones por IP cada 10 minutos, `405` para métodos distintos de POST, `400` para JSON inválido y mensaje genérico en errores `500`.
+* **Correo**: Los datos del formulario se escapan antes de insertarse en el HTML del correo; la imagen solo se adjunta si es un `data:image/...`. Destinatario por defecto unificado a `calvin316@boxesmedia360.com`.
+* **Docs**: README, MEMORY, NEXT_SESSION e INFO ya describen el backend como Node nativo (sin Express) e incluyen WrapStudio.
 
 ### 2026-06-03 - v10.0: Responsividad Horizontal/Vertical, Interacción Táctil y Solución CORS
 * **Estructura Split Landscape & Altura Dinámica**: Modo horizontal con paneles laterales izquierdo/derecho (`220px` de ancho con `pointer-events: auto`) y visor central libre para interactuar (`pointer-events: none` en el overlay del panel). Altura dinámica con `100dvh` para evitar cortes de botones bajo la barra dinámica de URL en vertical, reduciendo el viewport vertical a `38dvh`.
