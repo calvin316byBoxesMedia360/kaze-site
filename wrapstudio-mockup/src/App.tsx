@@ -4,6 +4,7 @@ import { MockupViewer } from './components/MockupViewer'
 import { DielineWorkspace } from './components/DielineWorkspace'
 import { CarWrapWorkspace } from './components/CarWrapWorkspace'
 import { QuoteModal } from './components/QuoteModal'
+import HomeButton from './components/HomeButton'
 
 export interface DecalLayer {
   id: string
@@ -258,9 +259,10 @@ export default function App() {
             flexShrink: 0
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <HomeButton />
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <div className="panel-logo" style={{ transform: 'none', margin: 0 }}>✦</div>
-                <span className="panel-title" style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--text-white)' }}>MockupMKR</span>
+                <span className="panel-title header-brand-title" style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--text-white)' }}>MockupMKR</span>
               </div>
               <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border-glass)' }}></div>
               <select

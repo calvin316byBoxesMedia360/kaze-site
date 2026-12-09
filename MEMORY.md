@@ -64,6 +64,16 @@ Fecha local: 3 de Junio de 2026
 
 ## Historial De Iteraciones
 
+### 2026-12-09 - Portafolio, botón Inicio en WrapStudio y limpieza (rama `feat/portafolio-y-mejoras`)
+- PR #1 (seguridad del servidor) fusionado a `main` con aprobación de Calvin.
+- Nueva sección `#portafolio` en `kaze-site-local/index.html`: galería con filtros por categoría, "Ver más" y vista ampliada (flechas, teclado, deslizar en celular). Bilingüe ES/EN.
+- Las fotos se definen en `kaze-site-local/assets/portfolio/portfolio.js`; se optimizan con `python tools/optimizar_portafolio.py` (originales en `portafolio-originales/`, ignorados por git). 18 fotos iniciales en WEBP (65–260 KB c/u, antes ~2 MB PNG).
+- WrapStudio: botón "Inicio" (vuelve a `/`) en las vistas Camiseta 3D y Rotulación de Auto.
+- Kaze Studio: Tailwind compilado localmente (antes por CDN, no apto para producción).
+- Quitadas las etiquetas de trabajo `[IMG-xx]`/`[VID-xx]` visibles en producción y la traducción sin uso `nav-editor`; corregidos textos en español con "and"/"or"; los modales de servicios ahora respetan el idioma elegido.
+- `server.js`: tipos `.webp/.avif/.gif/.ico/.woff2` y caché del navegador (7 días fotos/videos/3D; HTML/JS/CSS siempre revalidados).
+- Pendiente detectado: `kaze-site-local/wrapstudio/wrapstudio-pro/` publica el código fuente de un prototipo (viene de `wrapstudio-mockup/public/wrapstudio-pro`).
+
 ### 2026-12-09 - Seguridad del servidor y corrección de documentación (rama `fix/server-security-y-docs`)
 * **Archivos protegidos**: `server.js` ya no sirve archivos ni carpetas ocultos (`.env`, `.git`, `.railwayignore`) ni `server.js` / `package.json`.
 * **Estabilidad**: Una URL mal codificada (p. ej. `/%E0%A4%A`) responde `400`; antes tumbaba el proceso.
