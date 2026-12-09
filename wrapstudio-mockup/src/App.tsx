@@ -5,6 +5,7 @@ import { DielineWorkspace } from './components/DielineWorkspace'
 // The car editor only downloads when the user switches to it.
 const CarWrapWorkspace = lazy(() => import('./components/CarWrapWorkspace').then(m => ({ default: m.CarWrapWorkspace })))
 import { QuoteModal } from './components/QuoteModal'
+import HomeButton from './components/HomeButton'
 
 export interface DecalLayer {
   id: string
@@ -270,9 +271,10 @@ export default function App() {
             flexShrink: 0
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <HomeButton />
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <div className="panel-logo" style={{ transform: 'none', margin: 0 }}>✦</div>
-                <span className="panel-title" style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--text-white)', whiteSpace: 'nowrap' }}>Estudio Kaze</span>
+                <span className="panel-title header-brand-title" style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--text-white)', whiteSpace: 'nowrap' }}>Estudio Kaze</span>
               </div>
               <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border-glass)' }}></div>
               <select

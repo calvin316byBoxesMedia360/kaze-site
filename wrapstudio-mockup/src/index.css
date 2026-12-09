@@ -2040,3 +2040,29 @@ input[type="range"].slider-input::-webkit-slider-thumb:hover {
   font-size: 14px;
   letter-spacing: 0.02em;
 }
+
+/* ── Botón "Inicio" (volver a la página principal de KAZE) ── */
+.home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-glass, rgba(255,255,255,.12));
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background .2s, border-color .2s;
+}
+.home-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: #d4a843; }
+.home-btn:focus-visible { outline: 2px solid #d4a843; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .home-btn { padding: 6px 8px; }
+  .home-btn-label { display: none; }
+  /* En celular se oculta el nombre del encabezado para dar espacio */
+  .header-brand-title { display: none; }
+}

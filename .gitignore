@@ -4,3 +4,7 @@ kaze-promo/out/
 kaze-promo/dist/
 wrapstudio-mockup/node_modules/
 wrapstudio-mockup/dist/
+kaze-studio/node_modules/
+portafolio-originales/*
+!portafolio-originales/LEEME.md
+__pycache__/

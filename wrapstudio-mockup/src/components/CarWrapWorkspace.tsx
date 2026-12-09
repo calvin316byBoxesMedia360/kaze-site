@@ -25,6 +25,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { QuoteModal } from './QuoteModal';
 import { listProjects, putProject, deleteProject as deleteStoredProject, persistUrl } from '../lib/projectStore';
+import HomeButton from './HomeButton';
 
 
 interface Layer {
@@ -1321,9 +1322,10 @@ export function CarWrapWorkspace({ onBackToTshirt }: Props) {
         flexShrink: 0
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <HomeButton />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div className="panel-logo" style={{ transform: 'none', margin: 0 }}>✦</div>
-            <span className="panel-title" style={{ fontSize: '18px', fontWeight: 'bold', color: '#fff', whiteSpace: 'nowrap' }}>Estudio Kaze</span>
+            <span className="panel-title header-brand-title" style={{ fontSize: '18px', fontWeight: 'bold', color: '#fff', whiteSpace: 'nowrap' }}>Estudio Kaze</span>
           </div>
           <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border-glass)' }}></div>
           

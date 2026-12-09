@@ -49,6 +49,14 @@ Si vas a continuar el desarrollo desde otro terminal físico usando la misma cue
 
 ---
 
+## Cómo Agregar Fotos al Portafolio
+1. Copia las fotos originales a `portafolio-originales/` (en la raíz de `kaze-site`).
+2. En PowerShell, dentro de `kaze-site`: `python tools/optimizar_portafolio.py` (requiere `python -m pip install pillow`).
+3. Pega las líneas que imprime en `kaze-site-local/assets/portfolio/portfolio.js` y ajusta categoría y textos ES/EN.
+4. Revisa en local y sube los cambios en una rama + PR (un merge a `main` publica en Railway).
+
+---
+
 ## Siguientes Pasos Sugeridos
 1. **Verificación de Resend en Producción:** Asegurarse de que la variable de entorno `RESEND_API_KEY` esté configurada correctamente en el panel de Railway para que los correos reales se envíen desde producción.
 2. **IA de WrapStudio (OpenAI):** El botón de IA del editor de autos llama a `POST /api/generate-image` en `server.js`; la clave **solo** vive en el servidor. Variables en Railway: `OPENAI_API_KEY` (obligatoria para activarlo), `OPENAI_IMAGE_MODEL` (por defecto `gpt-image-1`), `OPENAI_IMAGE_QUALITY` (por defecto `medium`), `AI_IMAGES_PER_IP_HOUR` (6) y `AI_IMAGES_PER_DAY` (60, tope global para cuidar la factura). Sin clave, el botón responde "no disponible".
