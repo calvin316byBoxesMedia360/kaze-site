@@ -58,7 +58,9 @@ pacdora_sample_mockupMKR/
 ├── docs/                         # Documentación técnica y planes
 ├── public/                       # Activos estáticos (modelos GLB, imágenes)
 │   ├── shirt_baked.glb           # Modelo 3D de la camiseta
-│   └── wrapstudio-pro/           # Editor vehicular pro
+│   └── sedan_*.png               # Plantillas del auto (WrapStudio 2D)
+├── prototipos/                   # Prototipos que NO se publican (fuera de public/)
+│   └── wrapstudio-pro/           # Editor vehicular pro (código fuente, sin usar)
 ├── src/
 │   ├── components/
 │   │   ├── ControlPanel.tsx      # Configuración lateral (colores, capas, textos)
